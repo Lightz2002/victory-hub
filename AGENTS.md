@@ -1,3 +1,18 @@
+# Family bills app
+
+Stack: Next.js (App Router, src/), TypeScript, Tailwind, shadcn/ui,
+Drizzle + Neon Postgres, Better Auth, deployed on Netlify.
+
+Rules:
+
+- Money is stored as integer rupiah. Never use floats.
+- Balances are calculated from expenses and settlements, never stored.
+- Time zone is Asia/Jakarta.
+- Do not enable Cache Components.
+- Balance logic lives in src/lib/balances.ts and must have Vitest tests.
+- Keep changes small. Don't add libraries without asking.
+- Never commit .env files or secrets.
+
 <!-- BEGIN:nextjs-agent-rules -->
 
 ## This is NOT the Next.js you know
