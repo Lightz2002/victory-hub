@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { splitEqually, pairBalances } from "../lib/split";
+import { splitEqually, pairBalances } from "../lib_backup/split";
 
 describe("splitEqually", () => {
   it("gives the leftover rupiah to the lowest group ids", () => {

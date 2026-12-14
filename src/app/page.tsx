@@ -1,69 +1,146 @@
-import Image from "next/image";
+import Link from "next/link";
+import { db } from "@/lib/db";
+import { formatRupiah } from "@/lib/format";
+import { getDebts, listBills, listGroups, listPayments } from "@/lib/queries";
+import { iOwe, owedToMe, sumDebts } from "@/lib/split";
 
-export default function Home() {
+// Reads the database on every request. Never prerender a ledger at build time.
+export const dynamic = "force-dynamic";
+
+export default async function Dashboard({
+  searchParams,
+}: {
+  searchParams: Promise<{ group?: string }>;
+}) {
+  const { group } = await searchParams;
+
+  const [groups, debts, bills, payments] = await Promise.all([
+    listGroups(db),
+    getDebts(db),
+    listBills(db),
+    listPayments(db),
+  ]);
+
+  const nameOf = (id: number) => groups.find((g) => g.id === id)?.name ?? `#${id}`;
+  const selected = groups.find((g) => String(g.id) === group);
+
+  if (groups.length === 0) {
+    return (
+      <>
+        <h1>Dashboard</h1>
+        <p className="muted">No groups yet. Run <code>npm run db:seed</code> to load sample data.</p>
+      </>
+    );
+  }
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <>
+      <h1>Dashboard</h1>
+
+      <div className="tabs">
+        <Link href="/" aria-current={selected ? undefined : "page"}>All groups</Link>
+        {groups.map((g) => (
+          <Link key={g.id} href={`/?group=${g.id}`} aria-current={selected?.id === g.id ? "page" : undefined}>
+            {g.name}
+          </Link>
+        ))}
+      </div>
+
+      {selected && <GroupSummary groupId={selected.id} name={selected.name} debts={debts} bills={bills} nameOf={nameOf} />}
+
+      <h2>Who owes whom</h2>
+      {debts.length === 0 ? (
+        <p className="muted">Everyone is settled.</p>
+      ) : (
+        <table>
+          <thead>
+            <tr><th>From</th><th>To</th><th className="num">Amount</th></tr>
+          </thead>
+          <tbody>
+            {debts.map((d) => (
+              <tr key={`${d.from}-${d.to}`}>
+                <td>{nameOf(d.from)}</td>
+                <td>{nameOf(d.to)}</td>
+                <td className="num">{formatRupiah(d.amount)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+
+      <h2>Payments recorded</h2>
+      {payments.length === 0 ? (
+        <p className="muted">No payments yet.</p>
+      ) : (
+        <table>
+          <thead>
+            <tr><th>Date</th><th>From</th><th>To</th><th className="num">Amount</th></tr>
+          </thead>
+          <tbody>
+            {payments.map((p) => (
+              <tr key={p.id}>
+                <td>{p.paidAt}</td>
+                <td>{nameOf(p.fromGroupId)}</td>
+                <td>{nameOf(p.toGroupId)}</td>
+                <td className="num">{formatRupiah(p.amount)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </>
+  );
+}
+
+function GroupSummary({
+  groupId,
+  name,
+  debts,
+  bills,
+  nameOf,
+}: {
+  groupId: number;
+  name: string;
+  debts: Awaited<ReturnType<typeof getDebts>>;
+  bills: Awaited<ReturnType<typeof listBills>>;
+  nameOf: (id: number) => string;
+}) {
+  const owing = iOwe(groupId, debts);
+  const owed = owedToMe(groupId, debts);
+  const paidBills = bills.filter((b) => b.paidByGroupId === groupId);
+
+  return (
+    <section>
+      <div className="cards">
+        <div className="card">
+          <div className="label">{name} owes</div>
+          <div className="value bad">{formatRupiah(sumDebts(owing))}</div>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+        <div className="card">
+          <div className="label">Owed to {name}</div>
+          <div className="value good">{formatRupiah(sumDebts(owed))}</div>
         </div>
-      </main>
-    </div>
+        <div className="card">
+          <div className="label">Bills paid by {name}</div>
+          <div className="value">{paidBills.length}</div>
+          <div className="muted">{formatRupiah(paidBills.reduce((s, b) => s + b.total, 0))}</div>
+        </div>
+      </div>
+
+      {owing.length > 0 && (
+        <ul>
+          {owing.map((d) => (
+            <li key={`o-${d.to}`}>Owes {nameOf(d.to)} <strong>{formatRupiah(d.amount)}</strong></li>
+          ))}
+        </ul>
+      )}
+      {owed.length > 0 && (
+        <ul>
+          {owed.map((d) => (
+            <li key={`i-${d.from}`}>{nameOf(d.from)} owes this group <strong>{formatRupiah(d.amount)}</strong></li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }
