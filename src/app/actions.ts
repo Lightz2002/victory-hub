@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { LINE_ROWS } from "@/lib/bill-form";
 import { createBill } from "@/lib/create-bill";
 import { db } from "@/lib/db";
+import { isValidDate, parseWholeNumber } from "@/lib/parse";
 import { listGroups } from "@/lib/queries";
 
 const MAX_QUANTITY = 10_000;
@@ -14,22 +15,12 @@ function fail(message: string): never {
   redirect(`/bills/new?error=${encodeURIComponent(message)}`);
 }
 
-function parseWholeNumber(raw: string): number | null {
-  const trimmed = raw.trim();
-  if (trimmed === "") return null;
-  const n = Number(trimmed);
-  return Number.isInteger(n) ? n : null;
-}
-
 // Saves facts only (who paid, what, how many, what price). The split is calculated on read.
 // TODO: once Better Auth is added, take the group from the logged-in user's session
 // instead of trusting the form, and store the user id in createdBy.
 export async function createBillAction(formData: FormData) {
   const billDate = String(formData.get("billDate") ?? "");
-  const validDate =
-    /^\d{4}-\d{2}-\d{2}$/.test(billDate) &&
-    new Date(`${billDate}T00:00:00Z`).toISOString().slice(0, 10) === billDate;
-  if (!validDate) fail("Date is not valid.");
+  if (!isValidDate(billDate)) fail("Date is not valid.");
 
   const groups = await listGroups(db);
   const paidByGroupId = Number(formData.get("paidByGroupId"));

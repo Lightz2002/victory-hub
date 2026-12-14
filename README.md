@@ -2,35 +2,48 @@ This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-
 
 ## Getting Started
 
-First, run the development server:
-
 ```bash
+npm install
+cp .env.example .env    # then set DATABASE_URL
+npm run db:migrate
+npm run db:seed
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
 Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Useful scripts:
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- `npm run db:generate` — generate a migration after changing `src/lib/schema.ts`
+- `npm run db:migrate` — apply migrations (tables only, no data)
+- `npm run db:seed` — insert sample groups, bills and one payment
+- `npm run db:fresh` — drop everything, migrate and seed
+- `npm test` — Vitest (unit tests + PGlite integration tests)
+- `npm run typecheck` — `tsc --noEmit`
 
-## Learn More
+## Payments
 
-To learn more about Next.js, take a look at the following resources:
+Record a payment at `/payments/new`, or from the "Record payment" link next to a
+debt on the dashboard. `/payments` lists recorded payments and lets you void one.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+### Overpayment rule
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+A payment must settle a real debt: it goes from the group that owes to the group
+that is owed, and it may not exceed the current debt. Paying exactly the debt is
+allowed; one rupiah more is rejected. This catches the most common entry mistakes
+(an extra zero, or the payment entered the wrong way round) before they silently
+create a reverse debt.
 
-## Deploy on Vercel
+To allow prepayments/overpayments instead, remove the amount-vs-debt check in
+`recordPayment` (`src/lib/record-payment.ts`). `pairBalances` already nets a
+pair in either direction, so an overpayment simply flips who owes whom; you would
+then need to decide how a credit is shown in the UI.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+### Known limitation: concurrent payments
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+The "is it too much" check and the insert are separate steps, so two payments
+submitted at the same instant could both pass and overpay a debt. Fixing this
+needs a transaction or lock that re-reads the ledger before inserting.
+
+Payments are never deleted. Voiding sets `voided_at`, which removes the payment
+from `/payments` and makes balance calculations ignore it.

@@ -54,7 +54,7 @@ export default async function Dashboard({
       ) : (
         <table>
           <thead>
-            <tr><th>From</th><th>To</th><th className="num">Amount</th></tr>
+            <tr><th>From</th><th>To</th><th className="num">Amount</th><th /></tr>
           </thead>
           <tbody>
             {debts.map((d) => (
@@ -62,6 +62,7 @@ export default async function Dashboard({
                 <td>{nameOf(d.from)}</td>
                 <td>{nameOf(d.to)}</td>
                 <td className="num">{formatRupiah(d.amount)}</td>
+                <td><Link href={`/payments/new?from=${d.from}&to=${d.to}`}>Record payment</Link></td>
               </tr>
             ))}
           </tbody>

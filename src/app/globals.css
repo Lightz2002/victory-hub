@@ -17,6 +17,7 @@ body {
 
 nav {
   display: flex;
+  flex-wrap: wrap;
   gap: 1rem;
   padding: 0.75rem 1rem;
   border-bottom: 1px solid var(--line);
@@ -64,3 +65,15 @@ form input, form select, form button { font: inherit; padding: 0.4rem 0.5rem; }
 .line-row input { width: 100%; }
 button.primary { background: var(--accent); color: #fff; border: 0; border-radius: 6px; cursor: pointer; padding: 0.55rem 1rem; }
 .error { border: 1px solid var(--bad); color: var(--bad); border-radius: 6px; padding: 0.5rem 0.75rem; margin-bottom: 1rem; }
+
+form.inline-form { display: inline; margin: 0; }
+form.inline-form button.small {
+  font: inherit;
+  font-size: 0.85rem;
+  padding: 0.15rem 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--bad);
+  cursor: pointer;
+}
