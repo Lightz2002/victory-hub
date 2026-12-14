@@ -1,17 +1,49 @@
-# Family bills app
+# AGENTS.md
 
-Stack: Next.js (App Router, src/), TypeScript, Tailwind, shadcn/ui,
-Drizzle + Neon Postgres, Better Auth, deployed on Netlify.
+## Project Overview
 
-Rules:
+This is a shared-expense ledger built with:
 
-- Money is stored as integer rupiah. Never use floats.
-- Balances are calculated from expenses and settlements, never stored.
-- Time zone is Asia/Jakarta.
-- Do not enable Cache Components.
-- Balance logic lives in src/lib/balances.ts and must have Vitest tests.
-- Keep changes small. Don't add libraries without asking.
-- Never commit .env files or secrets.
+- Next.js App Router
+- React Server Components
+- TypeScript
+- Drizzle ORM
+- PostgreSQL
+- Better Auth (planned)
+
+## Core Principles
+
+- Store facts, derive balances.
+- Bills, bill lines, and payments are the
+  only stored financial facts.
+- Never persist calculated balances.
+- All monetary values use integer rupiah.
+- All dates use Asia/Jakarta conventions.
+
+## Architecture Rules
+
+- Keep business calculations in src/lib/split.ts.
+- Domain logic must remain pure and independent
+  of database imports.
+- Database queries belong in src/lib/queries.ts.
+- Writes must use server-side validation.
+- Bill creation must be transactional.
+- Do not calculate balances inside UI components.
+
+## Testing Requirements
+
+- Run unit tests after changing domain logic.
+- Run integration tests after changing database logic.
+- Preserve existing financial invariants.
+- Test rounding, overpayments, and voided records.
+
+## Important Constraints
+
+- Do not introduce cached balance columns.
+- Do not hard-delete bills or payments.
+- Do not silently change historical split behavior.
+- Review docs/business-logic.md before changing
+  financial calculations.
 
 <!-- BEGIN:nextjs-agent-rules -->
 
