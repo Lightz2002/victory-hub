@@ -11,7 +11,8 @@
     "typecheck": "tsc --noEmit",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
-    "db:seed": "tsx scripts/seed.ts"
+    "db:seed": "tsx scripts/seed.ts",
+    "db:fresh": "tsx scripts/reset-db.ts && npm run db:migrate && npm run db:seed"
   },
   "dependencies": {
     "drizzle-orm": "^0.45.4",
